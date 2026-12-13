@@ -26,17 +26,23 @@ src/
     twitch/
       auth.ts              # Twitch OAuth implicit flow helpers (token, username, userId in localStorage)
       chatParser.ts        # TwitchChatParser class (IRC over WebSocket) + types
+    server/
+      remote.ts            # In-memory pub/sub relaying /remote presses to open main pages
   routes/
     layout.css             # Tailwind @theme design tokens
     +layout.svelte         # Root layout
     +page.server.ts        # SSR load: commands, media list, ignored, alerts, settings, hasDiscord
-    +page.svelte           # Main page (3 columns: Chat / Commands / Media)
+    +page.svelte           # Main page (3 columns: Chat / Commands / Media), listens to /api/remote
+    remote/
+      +page.server.ts      # Loads enabled sound command triggers
+      +page.svelte         # Phone page: one button per sound command
     api/
       commands/+server.ts  # GET / POST (full replace) commands.json
       ignored/+server.ts   # GET / POST (add) / DELETE (remove) a username
       alerts/+server.ts    # GET / POST (merge) alerts.json
       settings/+server.ts  # GET / POST (merge) settings.json
       discord/+server.ts   # POST — forwards a detected URL to DISCORD_WEBHOOK_URL
+      remote/+server.ts    # GET — SSE stream for the main page; POST { trigger } → { listeners }
       media/
         +server.ts         # GET list, POST upload
         [filename]/
@@ -70,7 +76,10 @@ Other types: `ChatMessage`, `CommandMatch`, `UrlMatch`, `SubEvent`.
 - **Built-in `!commands`** — derived in `+page.svelte` (id `__built-in-commands__`), lists enabled `everyone` commands; mods/broadcaster also get a whisper listing moderator-only commands. Toggled by `settings.commandsEnabled`
 - **URL detection** — only active when `DISCORD_WEBHOOK_URL` is set; forwarding can be toggled with `settings.discordEnabled`
 - **Sub alerts** — `USERNOTICE` events play `alerts.subSound` at `alerts.subVolume` when `alerts.subEnabled`
+- **URL dedup** — a link already forwarded to Discord is not forwarded again while the page stays open (normalized: host case, trailing slash, #fragment)
+- **Sub alert cooldown** — the sub sound plays at most once every 2 s, so gift bombs don't stack it
 - **Ignore list** — ignored users can't trigger commands or URL detection
+- **Remote (`/remote`)** — phone-friendly page listing enabled sound commands; a press is POSTed to `/api/remote` and relayed via SSE to every open main page, which plays the sound at the command's volume. Bypasses cooldown and permissions; the list is loaded once (reload after adding a command)
 
 ## Configuration (env, read at runtime)
 | Variable | Role |
@@ -105,4 +114,5 @@ Available as Tailwind utilities: `bg-surface`, `text-fg-muted`, `border-stroke`,
 - Audio autoplay is blocked until user interaction — there is an "Interact" banner on load
 - Svelte 5 `$effect` tracks all reactive reads inside called functions — wrap with `untrack()` when calling functions that read unrelated reactive state (e.g. `commands`, `matches`)
 - Files starting with `.` in `data/media` (e.g. `.gitkeep`) are hidden from the media list
+- The `/api/remote` relay is in-memory — it only works with a single server process (fine for adapter-node / vite dev)
 - All `data/*.json` paths are resolved from the process CWD (`/app` in Docker) — the volume must be mounted at `/app/data`

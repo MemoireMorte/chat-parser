@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { t } from '$lib/i18n/locale.svelte';
 
 	interface Props {
 		/** Triggers of the enabled sound commands */
@@ -40,14 +41,14 @@
 		<button
 			class="shrink-0 rounded border border-stroke px-2 py-1 text-xs {copied === url ? 'border-success text-success' : 'text-fg-muted hover:border-twitch hover:text-fg'}"
 			onclick={(e) => copy(url, e.currentTarget.previousElementSibling as HTMLInputElement)}
-		>{copied === url ? 'Copied' : 'Copy'}</button>
+		>{copied === url ? t('remoteHelp.copied') : t('remoteHelp.copy')}</button>
 	</div>
 {/snippet}
 
 <button
 	class="rounded border border-stroke px-3 py-1 text-sm text-fg-muted hover:border-twitch hover:text-fg"
 	onclick={() => dialog?.showModal()}
->Remote</button>
+>{t('remoteHelp.button')}</button>
 
 <dialog
 	bind:this={dialog}
@@ -56,37 +57,34 @@
 >
 	<div class="flex max-h-[85vh] flex-col gap-5 overflow-y-auto p-6">
 		<div class="flex items-center justify-between">
-			<h2 class="text-lg font-bold text-twitch-light">Remote</h2>
-			<button class="text-fg-faint hover:text-fg" title="Close" onclick={() => dialog?.close()}>✕</button>
+			<h2 class="text-lg font-bold text-twitch-light">{t('remoteHelp.title')}</h2>
+			<button class="text-fg-faint hover:text-fg" title={t('common.close')} onclick={() => dialog?.close()}>✕</button>
 		</div>
 
-		<p class="text-sm text-fg-muted">
-			Sounds triggered remotely are played by this page: keep it open, with <span class="text-fg">Interact</span> clicked.
-			Remote triggers ignore cooldowns and permissions.
-		</p>
+		<p class="text-sm text-fg-muted">{t('remoteHelp.intro')}</p>
 
 		{#if isLocalhost}
 			<p class="rounded border border-error px-3 py-2 text-xs text-error">
-				You opened the dashboard on {page.url.hostname}: on another device, replace it with this server's IP address (e.g. 192.168.1.20).
+				{t('remoteHelp.localhost', { host: page.url.hostname })}
 			</p>
 		{/if}
 
 		<section class="flex flex-col gap-2">
-			<h3 class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Phone</h3>
-			<p class="text-sm text-fg-muted">Open this address on your phone (same network). It shows one button per enabled sound command.</p>
+			<h3 class="text-xs font-semibold uppercase tracking-wide text-fg-muted">{t('remoteHelp.phone')}</h3>
+			<p class="text-sm text-fg-muted">{t('remoteHelp.phoneHelp')}</p>
 			{@render urlField(`${origin}/remote`)}
 		</section>
 
 		<section class="flex flex-col gap-2">
-			<h3 class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Stream Deck</h3>
+			<h3 class="text-xs font-semibold uppercase tracking-wide text-fg-muted">{t('remoteHelp.streamDeck')}</h3>
 			<ol class="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
-				<li>Drag a <span class="text-fg">System → Website</span> action onto a key</li>
-				<li>Paste the sound's URL below</li>
-				<li>Enable the option to open the URL <span class="text-fg">in the background</span>, otherwise a browser opens on each press</li>
-				<li>Set the key's title and icon</li>
+				<li>{t('remoteHelp.step1')}</li>
+				<li>{t('remoteHelp.step2')}</li>
+				<li>{t('remoteHelp.step3')}</li>
+				<li>{t('remoteHelp.step4')}</li>
 			</ol>
 			{#if sounds.length === 0}
-				<p class="text-sm text-fg-faint">No enabled sound command yet.</p>
+				<p class="text-sm text-fg-faint">{t('remoteHelp.noSounds')}</p>
 			{:else}
 				<div class="flex flex-col gap-2">
 					{#each sounds as trigger (trigger)}
@@ -97,7 +95,7 @@
 					{/each}
 				</div>
 			{/if}
-			<p class="text-xs text-fg-faint">New or renamed commands only work once saved. Opening a URL in a browser tests it.</p>
+			<p class="text-xs text-fg-faint">{t('remoteHelp.footer')}</p>
 		</section>
 	</div>
 </dialog>

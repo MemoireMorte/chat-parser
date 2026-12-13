@@ -5,6 +5,7 @@
 	import ChatPanel from '$lib/components/ChatPanel.svelte';
 	import CommandsPanel from '$lib/components/CommandsPanel.svelte';
 	import MediaPanel from '$lib/components/MediaPanel.svelte';
+	import { t } from '$lib/i18n/locale.svelte';
 
 	function uid(): string {
 		return Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -52,14 +53,14 @@
 		const messages = eligible.filter(c => c.type === 'message').map(c => `!${c.trigger}`);
 		const sounds = eligible.filter(c => c.type === 'sound').map(c => `!${c.trigger}`);
 		const parts: string[] = [];
-		if (messages.length) parts.push(`Messages: ${messages.join(', ')}`);
-		if (sounds.length) parts.push(`Sounds: ${sounds.join(', ')}`);
+		if (messages.length) parts.push(t('builtin.messages', { list: messages.join(', ') }));
+		if (sounds.length) parts.push(t('builtin.sounds', { list: sounds.join(', ') }));
 		return {
 			id: '__built-in-commands__',
 			trigger: 'commands',
 			type: 'message',
 			cooldown: 0,
-			content: parts.join(' | ') || 'No commands available.',
+			content: parts.join(' | ') || t('builtin.none'),
 			enabled: builtInEnabled,
 			permission: 'everyone',
 		};
@@ -103,11 +104,11 @@
 
 {#if !interacted}
 	<div class="fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b border-twitch bg-twitch-deeper px-6 py-3 font-mono text-sm">
-		<span class="text-fg">Browser requires a first interaction before audio can play.</span>
+		<span class="text-fg">{t('page.interactPrompt')}</span>
 		<button
 			class="rounded bg-twitch px-4 py-1.5 text-fg hover:bg-twitch-dark"
 			onclick={() => interacted = true}
-		>Interact</button>
+		>{t('page.interact')}</button>
 	</div>
 {/if}
 

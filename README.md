@@ -16,6 +16,7 @@ A personal streaming dashboard for Twitch. Monitors chat in real-time, triggers 
 - **Permission levels** — commands can be restricted to everyone, moderators, or the broadcaster only
 - **Cooldowns** — per-command cooldown in seconds to prevent spam
 - **Remote** — play sounds from your phone (`/remote`) or a Stream Deck, through the open dashboard
+- **Languages** — English (default) and French, picked from the top-right selector and remembered in a cookie
 
 ---
 

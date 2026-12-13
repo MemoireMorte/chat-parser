@@ -1,4 +1,7 @@
 <script lang="ts">
+	import LanguageSelect from '$lib/components/LanguageSelect.svelte';
+	import { t } from '$lib/i18n/locale.svelte';
+
 	let { data } = $props();
 
 	type Status = 'idle' | 'sent' | 'nobody' | 'error';
@@ -32,26 +35,30 @@
 	}
 </script>
 
-<svelte:head><title>Sounds — Chat Parser</title></svelte:head>
+<svelte:head><title>{t('remote.title')} — Chat Parser</title></svelte:head>
 
 <div class="flex min-h-dvh flex-col gap-4 p-4 font-mono select-none landscape:gap-3 landscape:py-3">
-	<header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-		<h1 class="text-lg font-bold text-twitch-light">Sounds</h1>
-		<p class="min-h-5 text-sm {status === 'sent' ? 'text-success' : status === 'idle' ? 'text-fg-faint' : 'text-error'}">
+	<!-- One line when wide enough (landscape); on a narrow portrait screen the status drops below -->
+	<header class="flex flex-wrap items-center gap-x-4 gap-y-1">
+		<h1 class="text-lg font-bold text-twitch-light">{t('remote.title')}</h1>
+		<p class="order-last min-h-5 w-full text-sm sm:order-none sm:w-auto sm:flex-1 {status === 'sent' ? 'text-success' : status === 'idle' ? 'text-fg-faint' : 'text-error'}">
 			{#if status === 'sent'}
-				!{pressed} sent
+				{t('remote.sent', { trigger: pressed ?? '' })}
 			{:else if status === 'nobody'}
-				The dashboard isn't open
+				{t('remote.nobody')}
 			{:else if status === 'error'}
-				Failed to send
+				{t('remote.error')}
 			{:else}
-				Tap a sound to play it
+				{t('remote.idle')}
 			{/if}
 		</p>
+		<div class="ml-auto">
+			<LanguageSelect />
+		</div>
 	</header>
 
 	{#if data.sounds.length === 0}
-		<p class="text-sm text-fg-muted">No enabled sound command.</p>
+		<p class="text-sm text-fg-muted">{t('remote.empty')}</p>
 	{:else}
 		<!-- Columns follow the available width: 2 on a portrait phone, 5–6 in landscape, more on a tablet -->
 		<div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">

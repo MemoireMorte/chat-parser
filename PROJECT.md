@@ -17,7 +17,8 @@ data/                      # Persisted state (mounted as a volume at /app/data i
   settings.json            # Toggles: { commandsEnabled, discordEnabled }
   media/                   # Uploaded sound files (served via /api/media/[filename])
 src/
-  app.html                 # HTML shell
+  app.html                 # HTML shell (<html lang="%lang%">)
+  hooks.server.ts          # Reads the `lang` cookie into locals.locale, fills %lang%
   lib/
     components/
       ChatPanel.svelte     # Connection, live matches, URL detection, sub alerts, Discord toggle
@@ -26,11 +27,17 @@ src/
     twitch/
       auth.ts              # Twitch OAuth implicit flow helpers (token, username, userId in localStorage)
       chatParser.ts        # TwitchChatParser class (IRC over WebSocket) + types
+    i18n/
+      en.ts                # English messages (reference dictionary, defines the keys)
+      fr.ts                # French messages (typed against en.ts — a missing key fails type checking)
+      index.ts             # Locales, translate()/translatePlural() — usable on the server
+      locale.svelte.ts     # Reactive current locale, t()/tp(), setLocale() (writes the cookie)
     server/
       remote.ts            # In-memory pub/sub relaying /remote presses to open main pages
   routes/
     layout.css             # Tailwind @theme design tokens
-    +layout.svelte         # Root layout
+    +layout.server.ts      # Passes locals.locale to the client
+    +layout.svelte         # Root layout, calls initLocale()
     +page.server.ts        # SSR load: commands, media list, ignored, alerts, settings, hasDiscord
     +page.svelte           # Main page (3 columns: Chat / Commands / Media), listens to /api/remote
     remote/
@@ -81,6 +88,13 @@ Other types: `ChatMessage`, `CommandMatch`, `UrlMatch`, `SubEvent`.
 - **Ignore list** — ignored users can't trigger commands or URL detection
 - **Remote (`/remote`)** — phone-friendly page listing enabled sound commands; a press is POSTed to `/api/remote` and relayed via SSE to every open main page, which plays the sound at the command's volume. Bypasses cooldown and permissions; the list is loaded once (reload after adding a command)
 - **Stream Deck** — Website action in background mode on `/api/remote?play=<trigger>`; unknown or disabled triggers get a 404 listing the available ones
+
+## Languages (i18n)
+- English (default) and French. The `lang` cookie (1 year) stores the choice; the server reads it so pages render directly in the right language (no flash)
+- In components: `t('key', { param })`, `tp('pluralKey', count)` from `$lib/i18n/locale.svelte` — reactive, everything re-renders on `setLocale()`
+- Strings sent to viewers follow the dashboard language too: the `!commands` reply, the mod whisper, and the Discord message (the client sends `locale` to `/api/discord`)
+- API error messages (e.g. `/api/remote?play=` 404) stay in English
+- Adding a language: copy `fr.ts`, translate, register it in `LOCALES` / `LOCALE_NAMES` / `dictionaries` in `index.ts`
 
 ## Configuration (env, read at runtime)
 | Variable | Role |

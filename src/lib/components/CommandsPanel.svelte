@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { RuntimeCommand, Command } from '$lib/twitch/chatParser';
+	import { t } from '$lib/i18n/locale.svelte';
 
 	interface Props {
 		commands: RuntimeCommand[];
@@ -68,18 +69,18 @@
 
 <div class="flex flex-col gap-5 overflow-y-auto p-8">
 	<div class="flex items-center gap-3">
-		<h2 class="text-xl font-bold text-twitch-light">Commands</h2>
+		<h2 class="text-xl font-bold text-twitch-light">{t('commands.title')}</h2>
 		<button
 			class="rounded border border-stroke px-3 py-1 text-sm text-fg-muted hover:border-twitch hover:text-fg"
 			onclick={addCommand}
-		>+ Add</button>
+		>{t('commands.add')}</button>
 		<button
 			class="rounded bg-twitch px-3 py-1 text-sm text-fg hover:bg-twitch-dark disabled:opacity-40"
 			onclick={save}
 			disabled={saving || pristine}
-		>{saving ? 'Saving…' : 'Save'}</button>
+		>{saving ? t('commands.saving') : t('commands.save')}</button>
 		{#if saveStatus === 'error'}
-			<span class="text-sm text-error">Save failed.</span>
+			<span class="text-sm text-error">{t('commands.saveFailed')}</span>
 		{/if}
 	</div>
 
@@ -93,7 +94,7 @@
 			/>
 			<span class="font-semibold {builtInEnabled ? 'text-twitch-light' : 'text-fg-faint'}">!{builtInCommand.trigger}</span>
 			<span class="min-w-0 flex-1 truncate text-fg-faint">{builtInCommand.content}</span>
-			<span class="shrink-0 rounded border border-stroke px-1.5 py-0.5 text-xs text-fg-faint">auto</span>
+			<span class="shrink-0 rounded border border-stroke px-1.5 py-0.5 text-xs text-fg-faint">{t('commands.auto')}</span>
 		</li>
 		{#each commands as cmd, i (cmd.id)}
 			{@const open = expanded.has(cmd.id)}
@@ -109,11 +110,11 @@
 					<button
 						class="flex-1 text-left text-sm {cmd.trigger ? 'text-fg' : 'text-fg-faint'}"
 						onclick={() => toggle(cmd.id)}
-					>{cmd.trigger || 'untitled'}</button>
-					<span class="text-xs text-fg-faint">{cmd.type}</span>
+					>{cmd.trigger || t('commands.untitled')}</button>
+					<span class="text-xs text-fg-faint">{t(`commands.type.${cmd.type}`)}</span>
 					<button
 						class="text-fg-faint hover:text-fg transition-transform {open ? 'rotate-180' : ''}"
-						title={open ? 'Collapse' : 'Expand'}
+						title={open ? t('commands.collapse') : t('commands.expand')}
 						onclick={() => toggle(cmd.id)}
 					>
 						<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -130,9 +131,9 @@
 								class="flex-1 rounded border border-stroke bg-surface-raised px-2 py-1 text-fg focus:border-twitch focus:outline-none"
 								bind:value={cmd.trigger}
 								oninput={() => pristine = false}
-								placeholder="trigger"
+								placeholder={t('commands.triggerPlaceholder')}
 							/>
-							<button class="text-fg-faint hover:text-error" title="Delete command" onclick={() => removeCommand(i)}>
+							<button class="text-fg-faint hover:text-error" title={t('commands.delete')} onclick={() => removeCommand(i)}>
 								<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 									<polyline points="3 6 5 6 21 6"/>
 									<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -143,18 +144,18 @@
 						</div>
 						<div class="grid grid-cols-2 gap-3">
 							<label class="flex flex-col gap-1 text-xs text-fg-muted">
-								Type
+								{t('commands.type')}
 								<select
 									class="rounded border border-stroke bg-surface-raised px-2 py-1 text-fg focus:border-twitch focus:outline-none"
 									bind:value={cmd.type}
 									onchange={() => pristine = false}
 								>
-									<option value="message">message</option>
-									<option value="sound">sound</option>
+									<option value="message">{t('commands.type.message')}</option>
+									<option value="sound">{t('commands.type.sound')}</option>
 								</select>
 							</label>
 							<label class="flex flex-col gap-1 text-xs text-fg-muted">
-								Cooldown (seconds)
+								{t('commands.cooldown')}
 								<input
 									type="number"
 									min="0"
@@ -169,11 +170,11 @@
 							rows="2"
 							bind:value={cmd.content}
 							oninput={() => pristine = false}
-							placeholder={cmd.type === 'sound' ? 'file.mp3' : 'Message text'}
+							placeholder={cmd.type === 'sound' ? 'file.mp3' : t('commands.messagePlaceholder')}
 						></textarea>
 						{#if cmd.type === 'sound'}
 							<label class="flex flex-col gap-1 text-xs text-fg-muted">
-								Volume — {Math.round((cmd.volume ?? 1) * 100)}%
+								{t('common.volume', { percent: Math.round((cmd.volume ?? 1) * 100) })}
 								<input
 									type="range"
 									min="0"
@@ -191,7 +192,7 @@
 								<button
 									class="flex-1 rounded border py-1 text-xs transition-colors {cmd.permission === level ? 'border-twitch bg-twitch-deeper text-twitch-light' : 'border-stroke text-fg-faint hover:border-twitch hover:text-fg'}"
 									onclick={() => { cmd.permission = level; save(); }}
-								>{level}</button>
+								>{t(`commands.permission.${level}`)}</button>
 							{/each}
 						</div>
 					</div>

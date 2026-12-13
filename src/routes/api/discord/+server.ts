@@ -1,8 +1,9 @@
 import { json, error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { DEFAULT_LOCALE, isLocale, translate } from '$lib/i18n';
 
 export async function POST({ request }) {
-	const { url, username, message } = await request.json();
+	const { url, username, message, locale } = await request.json();
 
 	if (!url || typeof url !== 'string') {
 		throw error(400, 'Missing url');
@@ -14,7 +15,7 @@ export async function POST({ request }) {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({
-			content: `**${username}** shared a link:${context}`
+			content: translate(isLocale(locale) ? locale : DEFAULT_LOCALE, 'discord.sharedLink', { username }) + context
 		})
 	});
 

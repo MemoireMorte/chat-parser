@@ -1,5 +1,7 @@
 <script lang="ts">
 	import RemoteHelp from './RemoteHelp.svelte';
+	import LanguageSelect from './LanguageSelect.svelte';
+	import { t } from '$lib/i18n/locale.svelte';
 
 	interface Props {
 		media: string[];
@@ -50,14 +52,14 @@
 	}
 
 	async function deleteMedia(filename: string) {
-		if (!confirm(`Delete "${filename}"?`)) return;
+		if (!confirm(t('media.confirmDelete', { filename }))) return;
 
 		const res = await fetch(`/api/media/${encodeURIComponent(filename)}`, { method: 'DELETE' });
 
 		if (res.status === 409) {
 			const { message } = await res.json().catch(() => ({ message: '{}' }));
 			const { usedBy = [] }: { usedBy: string[] } = JSON.parse(message);
-			alert(`Cannot delete "${filename}" — used by command(s): ${usedBy.map((t: string) => '!' + t).join(', ')}`);
+			alert(t('media.usedBy', { filename, commands: usedBy.map((trigger) => '!' + trigger).join(', ') }));
 			return;
 		}
 
@@ -92,17 +94,20 @@
 
 <div class="flex flex-col gap-5 overflow-y-auto p-8">
 	<div class="flex items-center justify-between">
-		<h2 class="text-xl font-bold text-twitch-light">Media</h2>
-		<RemoteHelp {sounds} />
+		<h2 class="text-xl font-bold text-twitch-light">{t('media.title')}</h2>
+		<div class="flex items-center gap-2">
+			<RemoteHelp {sounds} />
+			<LanguageSelect />
+		</div>
 	</div>
 
 	<label class="cursor-pointer rounded border border-stroke px-4 py-2 text-center text-sm text-fg-muted hover:border-twitch hover:text-fg">
-		{uploading ? 'Uploading…' : '+ Upload file'}
+		{uploading ? t('media.uploading') : t('media.upload')}
 		<input type="file" class="hidden" onchange={upload} disabled={uploading} />
 	</label>
 
 	{#if media.length === 0}
-		<p class="text-sm text-fg-faint">No media uploaded yet.</p>
+		<p class="text-sm text-fg-faint">{t('media.empty')}</p>
 	{:else}
 		<ul class="flex-1 space-y-2 overflow-y-auto">
 			{#each media as filename (filename)}
@@ -118,13 +123,13 @@
 							}}
 						/>
 						<span class="shrink-0 text-xs text-fg-faint">{filename.slice(filename.lastIndexOf('.'))}</span>
-						<button class="shrink-0 text-fg-faint hover:text-fg" title="Confirm" onclick={() => commitRename(filename)}>✓</button>
-						<button class="shrink-0 text-fg-faint hover:text-fg" title="Cancel" onclick={cancelRename}>✕</button>
+						<button class="shrink-0 text-fg-faint hover:text-fg" title={t('media.confirm')} onclick={() => commitRename(filename)}>✓</button>
+						<button class="shrink-0 text-fg-faint hover:text-fg" title={t('media.cancel')} onclick={cancelRename}>✕</button>
 					{:else}
 						{#if isSound}
 							<button
 								class="shrink-0 text-fg-faint hover:text-fg"
-								title="Play"
+								title={t('media.play')}
 								onclick={() => new Audio(`/api/media/${filename}`).play()}
 							>▶</button>
 						{/if}
@@ -132,19 +137,19 @@
 						<div class="flex shrink-0 gap-2">
 							<button
 								class="text-fg-faint hover:text-fg"
-								title="Rename"
+								title={t('media.rename')}
 								onclick={() => startRename(filename)}
 							>
 								<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
 							</button>
 							<button
 								class="text-fg-faint hover:text-twitch-light"
-								title="Add command"
+								title={t('media.addCommand')}
 								onclick={() => onAddCommand(filename)}
 							>+</button>
 							<button
 								class="text-fg-faint hover:text-red-400"
-								title="Delete"
+								title={t('media.delete')}
 								onclick={() => deleteMedia(filename)}
 							>
 								<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>

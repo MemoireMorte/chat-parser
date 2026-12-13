@@ -66,11 +66,13 @@
 	let lastSubAlertAt = 0;
 
 	/** URLs already forwarded to Discord since the page was loaded (survives reconnects) */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- never rendered, no reactivity needed
 	const forwardedUrls = new Set<string>();
 
 	/** Normalizes a URL so trivial variants (host case, trailing slash, #fragment) count as the same link */
 	function normalizeUrl(url: string): string {
 		try {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- never rendered, no reactivity needed
 			const u = new URL(url);
 			u.hash = '';
 			return u.href.replace(/\/$/, '');

@@ -61,6 +61,10 @@
 
 	let subEvents = $state<SubEvent[]>([]);
 
+	/** Prevents a gift bomb (one USERNOTICE per gifted sub) from stacking the alert sound */
+	const SUB_ALERT_COOLDOWN_MS = 2000;
+	let lastSubAlertAt = 0;
+
 	const STORAGE_KEY = 'twitch-channel-name';
 
 	let channel = $state(browser ? (localStorage.getItem(STORAGE_KEY) ?? '') : '');
@@ -135,7 +139,9 @@
 				}
 			} : null, [...ignoredSet], (event) => {
 				subEvents = [event, ...subEvents].slice(0, 50);
-				if (subEnabled && subSound) {
+				const now = Date.now();
+				if (subEnabled && subSound && now - lastSubAlertAt >= SUB_ALERT_COOLDOWN_MS) {
+					lastSubAlertAt = now;
 					const audio = new Audio(`/api/media/${encodeURIComponent(subSound)}`);
 					audio.volume = subVolume;
 					audio.play();

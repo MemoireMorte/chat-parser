@@ -15,6 +15,7 @@ A personal streaming dashboard for Twitch. Monitors chat in real-time, triggers 
 - **Ignore list** — block specific users from triggering commands or URL detection
 - **Permission levels** — commands can be restricted to everyone, moderators, or the broadcaster only
 - **Cooldowns** — per-command cooldown in seconds to prevent spam
+- **Remote** — play sounds from your phone (`/remote`) or a Stream Deck, through the open dashboard
 
 ---
 
@@ -162,6 +163,22 @@ In the **Media** panel, select an audio file and click **Upload**. Supported for
 ### 5. Ignore users
 
 Click the block icon next to any command match or detected URL to add that user to the ignore list. Ignored users are listed in the Chat Parser panel — click **✕** next to a name to un-ignore them.
+
+### 6. Play sounds remotely (phone, Stream Deck)
+
+Sounds are always played by the main dashboard page, so it must be open (with **Interact** clicked).
+
+**Phone:** open `http://<server-ip>:3000/remote` — one button per enabled sound command. Reload it after adding a command.
+
+**Stream Deck:** add a **System → Website** action per sound, enable the option to access the URL in the background, and set the URL to:
+
+```
+http://<server-ip>:3000/api/remote?play=<trigger>
+```
+
+e.g. `http://192.168.1.20:3000/api/remote?play=coin` for `!coin`. Opening this URL in a browser is a quick way to test it: it answers `{"ok":true,"listeners":1}` when a dashboard played it, `listeners: 0` if no dashboard is open, or a 404 listing the available triggers if the name is wrong.
+
+Remote triggers bypass the command's cooldown and permission.
 
 ---
 

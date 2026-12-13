@@ -1,10 +1,33 @@
 import { json, error } from '@sveltejs/kit';
+import { readFile } from 'fs/promises';
+import { resolve } from 'path';
 import { subscribe, broadcast } from '$lib/server/remote';
+import type { Command } from '$lib/twitch/chatParser';
 
 const KEEPALIVE_MS = 25_000;
 
-/** Server-sent events stream the main page listens to */
-export function GET({ request }) {
+/** Relays a sound trigger to the main pages, rejecting triggers that aren't an enabled sound command */
+async function play(trigger: unknown) {
+	if (!trigger || typeof trigger !== 'string') {
+		throw error(400, 'Missing trigger');
+	}
+	const commands: Command[] = JSON.parse(await readFile(resolve('data/commands.json'), 'utf-8'));
+	const sounds = commands.filter((c) => c.type === 'sound' && c.enabled).map((c) => c.trigger);
+	if (!sounds.includes(trigger)) {
+		throw error(404, `Unknown sound command "${trigger}". Available: ${sounds.join(', ')}`);
+	}
+	return json({ ok: true, listeners: broadcast(trigger) });
+}
+
+/**
+ * `?play=<trigger>` plays a sound (for Stream Deck "Website" actions, which can only send GET).
+ * Without it, opens the server-sent events stream the main page listens to.
+ */
+export function GET({ request, url }) {
+	if (url.searchParams.has('play')) {
+		return play(url.searchParams.get('play'));
+	}
+
 	const encoder = new TextEncoder();
 	let cleanup = () => {};
 
@@ -45,8 +68,5 @@ export function GET({ request }) {
 /** Called by the remote page to play a sound on the main page */
 export async function POST({ request }) {
 	const { trigger } = await request.json();
-	if (!trigger || typeof trigger !== 'string') {
-		throw error(400, 'Missing trigger');
-	}
-	return json({ ok: true, listeners: broadcast(trigger) });
+	return play(trigger);
 }

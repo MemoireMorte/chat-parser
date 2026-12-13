@@ -42,7 +42,7 @@ src/
       alerts/+server.ts    # GET / POST (merge) alerts.json
       settings/+server.ts  # GET / POST (merge) settings.json
       discord/+server.ts   # POST — forwards a detected URL to DISCORD_WEBHOOK_URL
-      remote/+server.ts    # GET — SSE stream for the main page; POST { trigger } → { listeners }
+      remote/+server.ts    # GET ?play=<trigger> (Stream Deck) or POST { trigger } → { listeners }; plain GET = SSE stream for the main page
       media/
         +server.ts         # GET list, POST upload
         [filename]/
@@ -80,6 +80,7 @@ Other types: `ChatMessage`, `CommandMatch`, `UrlMatch`, `SubEvent`.
 - **Sub alert cooldown** — the sub sound plays at most once every 2 s, so gift bombs don't stack it
 - **Ignore list** — ignored users can't trigger commands or URL detection
 - **Remote (`/remote`)** — phone-friendly page listing enabled sound commands; a press is POSTed to `/api/remote` and relayed via SSE to every open main page, which plays the sound at the command's volume. Bypasses cooldown and permissions; the list is loaded once (reload after adding a command)
+- **Stream Deck** — Website action in background mode on `/api/remote?play=<trigger>`; unknown or disabled triggers get a 404 listing the available ones
 
 ## Configuration (env, read at runtime)
 | Variable | Role |

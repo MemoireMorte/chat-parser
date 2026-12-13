@@ -1,36 +1,51 @@
-# Twitch Tool — Project Reference
+# chat-parser — Project Reference
 
-Personal streaming tool. Runs on a homelab at `http://localhost:5173`.
+Personal Twitch streaming tool. Runs on a homelab via Docker/CasaOS (`http://<server-ip>:3000`), or locally with `npm run dev` (`http://localhost:5173`).
 
 ## Stack
-- **SvelteKit** (Svelte 5 runes) + **TypeScript**
+- **SvelteKit** (Svelte 5 runes) + **TypeScript**, built with `adapter-node`
 - **Tailwind v4** with custom CSS design tokens (`@theme` in `src/routes/layout.css`)
-- **No database** — `commands.json` at the project root is the persistence layer
+- **No database** — JSON files in `data/` are the persistence layer
 - **npm**
 
 ## Project structure
 ```
-commands.json              # Persisted commands (source of truth)
-media/                     # Uploaded media files (served via /api/media/[filename])
+data/                      # Persisted state (mounted as a volume at /app/data in Docker)
+  commands.json            # Commands (source of truth)
+  ignored.json             # Ignored usernames (lowercase)
+  alerts.json              # Sub alert config: { subSound, subVolume, subEnabled }
+  settings.json            # Toggles: { commandsEnabled, discordEnabled }
+  media/                   # Uploaded sound files (served via /api/media/[filename])
 src/
   app.html                 # HTML shell
   lib/
+    components/
+      ChatPanel.svelte     # Connection, live matches, URL detection, sub alerts, Discord toggle
+      CommandsPanel.svelte # Command CRUD + built-in !commands toggle
+      MediaPanel.svelte    # Upload / rename / delete sounds, create command from a sound
     twitch/
-      auth.ts              # Twitch OAuth implicit flow helpers
-      chatParser.ts        # TwitchChatParser class + Command/RuntimeCommand/CommandMatch types
+      auth.ts              # Twitch OAuth implicit flow helpers (token, username, userId in localStorage)
+      chatParser.ts        # TwitchChatParser class (IRC over WebSocket) + types
   routes/
     layout.css             # Tailwind @theme design tokens
     +layout.svelte         # Root layout
-    +page.server.ts        # Loads commands.json + media/ list on SSR
-    +page.svelte           # Main page (3-column layout)
+    +page.server.ts        # SSR load: commands, media list, ignored, alerts, settings, hasDiscord
+    +page.svelte           # Main page (3 columns: Chat / Commands / Media)
     api/
-      commands/
-        +server.ts         # GET/POST commands.json
+      commands/+server.ts  # GET / POST (full replace) commands.json
+      ignored/+server.ts   # GET / POST (add) / DELETE (remove) a username
+      alerts/+server.ts    # GET / POST (merge) alerts.json
+      settings/+server.ts  # GET / POST (merge) settings.json
+      discord/+server.ts   # POST — forwards a detected URL to DISCORD_WEBHOOK_URL
       media/
         +server.ts         # GET list, POST upload
         [filename]/
-          +server.ts       # Serve a media file with correct MIME type
-.env                       # PUBLIC_TWITCH_CLIENT_ID, PUBLIC_TWITCH_REDIRECT_URI
+          +server.ts       # GET serve (MIME via mrmime), PATCH rename (updates commands), DELETE (409 if used)
+Dockerfile                 # Multi-stage node:lts-alpine build, runs `node build` on port 3000
+entrypoint.sh              # Creates data/media and default JSON files if missing
+docker-compose.yml         # CasaOS app (image ghcr.io/memoiremorte/chat-parser:latest)
+docker-compose.dev.yml     # Local build from source, reads .env
+.github/workflows/docker.yml  # Builds & pushes amd64/arm64 image to GHCR on push to main
 ```
 
 ## Core types (`src/lib/twitch/chatParser.ts`)
@@ -41,19 +56,35 @@ interface Command {
   cooldown: number;   // seconds between triggers
   content: string;    // message text or media filename
   enabled: boolean;
+  permission: 'everyone' | 'moderator' | 'broadcaster';
+  volume?: number;    // 0–1, sound commands only (defaults to 1 on load)
 }
 type RuntimeCommand = Command & { id: string }; // id never persisted
+type UserRole = 'broadcaster' | 'moderator' | 'viewer';
+type SubEventType = 'sub' | 'resub' | 'subgift' | 'anonsubgift' | 'submysterygift';
 ```
+Other types: `ChatMessage`, `CommandMatch`, `UrlMatch`, `SubEvent`.
+
+## Features
+- **Commands** — sound (played in the browser) or message (sent to chat, requires login), with cooldown and permission level
+- **Built-in `!commands`** — derived in `+page.svelte` (id `__built-in-commands__`), lists enabled `everyone` commands; mods/broadcaster also get a whisper listing moderator-only commands. Toggled by `settings.commandsEnabled`
+- **URL detection** — only active when `DISCORD_WEBHOOK_URL` is set; forwarding can be toggled with `settings.discordEnabled`
+- **Sub alerts** — `USERNOTICE` events play `alerts.subSound` at `alerts.subVolume` when `alerts.subEnabled`
+- **Ignore list** — ignored users can't trigger commands or URL detection
+
+## Configuration (env, read at runtime)
+| Variable | Role |
+|---|---|
+| `PUBLIC_TWITCH_CLIENT_ID` | Twitch app Client ID |
+| `PUBLIC_TWITCH_REDIRECT_URI` | Must exactly match a Redirect URL of the Twitch app |
+| `ORIGIN` | URL the app is opened with (production / Docker only) |
+| `DISCORD_WEBHOOK_URL` | Optional — enables URL detection + forwarding |
 
 ## Twitch OAuth
 Implicit grant flow. Requires a Twitch Developer Application (free).
-- Scope: `chat:read chat:edit`
-- Redirect URI: `http://localhost:5173` (Twitch allows HTTP for localhost)
-- Credentials in `.env`:
-  ```
-  PUBLIC_TWITCH_CLIENT_ID=...
-  PUBLIC_TWITCH_REDIRECT_URI=http://localhost:5173
-  ```
+- Scopes: `chat:read chat:edit user:manage:whispers`
+- When logged in, the parser connects to the logged-in user's own channel; otherwise anonymously to the channel typed in the UI
+- Whispers go through the Helix API (`/helix/users` + `/helix/whispers`) with the user token
 
 ## Design tokens
 Defined in `src/routes/layout.css` as Tailwind v4 `@theme` variables.
@@ -73,3 +104,5 @@ Available as Tailwind utilities: `bg-surface`, `text-fg-muted`, `border-stroke`,
 - Vite intercepts static-looking URLs (e.g. `./media/file.mp3`) with 403 — always use `/api/media/<filename>`
 - Audio autoplay is blocked until user interaction — there is an "Interact" banner on load
 - Svelte 5 `$effect` tracks all reactive reads inside called functions — wrap with `untrack()` when calling functions that read unrelated reactive state (e.g. `commands`, `matches`)
+- Files starting with `.` in `data/media` (e.g. `.gitkeep`) are hidden from the media list
+- All `data/*.json` paths are resolved from the process CWD (`/app` in Docker) — the volume must be mounted at `/app/data`

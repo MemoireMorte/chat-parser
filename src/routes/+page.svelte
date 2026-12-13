@@ -66,6 +66,8 @@
 	})());
 
 	// --- Remote (/remote page) ---
+	const soundTriggers = $derived(commands.filter((c) => c.type === 'sound' && c.enabled).map((c) => c.trigger));
+
 	$effect(() => {
 		const source = new EventSource('/api/remote');
 		source.onmessage = (e) => {
@@ -112,5 +114,5 @@
 <div class="grid h-screen grid-cols-3 divide-x divide-stroke font-mono">
 	<ChatPanel {auth} commands={[builtInCommand, ...commands]} {ignored} hasDiscord={data.hasDiscord} bind:subSound bind:subVolume bind:subEnabled bind:discordEnabled {media} onLogout={logout} />
 	<CommandsPanel bind:commands {builtInCommand} bind:builtInEnabled />
-	<MediaPanel bind:media onAddCommand={addCommandFromMedia} onRename={renameMedia} />
+	<MediaPanel bind:media sounds={soundTriggers} onAddCommand={addCommandFromMedia} onRename={renameMedia} />
 </div>

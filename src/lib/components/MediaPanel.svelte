@@ -1,11 +1,15 @@
 <script lang="ts">
+	import RemoteHelp from './RemoteHelp.svelte';
+
 	interface Props {
 		media: string[];
+		/** Enabled sound command triggers, for the remote help */
+		sounds: string[];
 		onAddCommand: (filename: string) => void;
 		onRename: (oldName: string, newName: string) => void;
 	}
 
-	let { media = $bindable(), onAddCommand, onRename }: Props = $props();
+	let { media = $bindable(), sounds, onAddCommand, onRename }: Props = $props();
 
 	const SOUND_EXTENSIONS = new Set(['mp3', 'wav', 'ogg', 'flac', 'aac', 'm4a', 'opus']);
 
@@ -87,7 +91,10 @@
 </script>
 
 <div class="flex flex-col gap-5 overflow-y-auto p-8">
-	<h2 class="text-xl font-bold text-twitch-light">Media</h2>
+	<div class="flex items-center justify-between">
+		<h2 class="text-xl font-bold text-twitch-light">Media</h2>
+		<RemoteHelp {sounds} />
+	</div>
 
 	<label class="cursor-pointer rounded border border-stroke px-4 py-2 text-center text-sm text-fg-muted hover:border-twitch hover:text-fg">
 		{uploading ? 'Uploading…' : '+ Upload file'}

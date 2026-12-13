@@ -78,7 +78,9 @@
 			type: SOUND_EXTENSIONS.has(ext) ? 'sound' : 'message',
 			cooldown: 0,
 			content: filename,
-			enabled: true
+			enabled: true,
+			permission: 'everyone',
+			volume: 1
 		}];
 	}
 </script>

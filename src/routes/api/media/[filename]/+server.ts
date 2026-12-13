@@ -20,7 +20,7 @@ export async function GET({ params }) {
 	}
 
 	const mime = lookup(filename) ?? 'application/octet-stream';
-	return new Response(buffer, { headers: { 'Content-Type': mime } });
+	return new Response(new Uint8Array(buffer), { headers: { 'Content-Type': mime } });
 }
 
 export async function PATCH({ params, request }) {

@@ -32,26 +32,26 @@
 	}
 </script>
 
-<svelte:head><title>Sons — Chat Parser</title></svelte:head>
+<svelte:head><title>Sounds — Chat Parser</title></svelte:head>
 
 <div class="flex min-h-dvh flex-col gap-4 p-4 font-mono select-none landscape:gap-3 landscape:py-3">
 	<header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-		<h1 class="text-lg font-bold text-twitch-light">Sons</h1>
+		<h1 class="text-lg font-bold text-twitch-light">Sounds</h1>
 		<p class="min-h-5 text-sm {status === 'sent' ? 'text-success' : status === 'idle' ? 'text-fg-faint' : 'text-error'}">
 			{#if status === 'sent'}
-				!{pressed} envoyé
+				!{pressed} sent
 			{:else if status === 'nobody'}
-				La page principale n'est pas ouverte
+				The dashboard isn't open
 			{:else if status === 'error'}
-				Échec de l'envoi
+				Failed to send
 			{:else}
-				Appuie sur un son pour le jouer
+				Tap a sound to play it
 			{/if}
 		</p>
 	</header>
 
 	{#if data.sounds.length === 0}
-		<p class="text-sm text-fg-muted">Aucune commande son activée.</p>
+		<p class="text-sm text-fg-muted">No enabled sound command.</p>
 	{:else}
 		<!-- Columns follow the available width: 2 on a portrait phone, 5–6 in landscape, more on a tablet -->
 		<div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">

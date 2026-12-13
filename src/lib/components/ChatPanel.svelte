@@ -139,8 +139,8 @@
 							const modSounds = modOnly.filter(c => c.type === 'sound').map(c => `!${c.trigger}`);
 							const parts: string[] = [];
 							if (modMessages.length) parts.push(`Messages: ${modMessages.join(', ')}`);
-							if (modSounds.length) parts.push(`Sons: ${modSounds.join(', ')}`);
-							sendWhisper(match.message.username, `Pour les modérateurs, il y a aussi: ${parts.join(' | ')}`);
+							if (modSounds.length) parts.push(`Sounds: ${modSounds.join(', ')}`);
+							sendWhisper(match.message.username, `Moderators also have: ${parts.join(' | ')}`);
 						}
 					}
 				}

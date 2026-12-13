@@ -14,7 +14,7 @@ export async function POST({ request }) {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({
-			content: `**${username}** a partagé un lien:${context}`
+			content: `**${username}** shared a link:${context}`
 		})
 	});
 

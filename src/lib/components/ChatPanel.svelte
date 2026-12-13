@@ -65,6 +65,20 @@
 	const SUB_ALERT_COOLDOWN_MS = 2000;
 	let lastSubAlertAt = 0;
 
+	/** URLs already forwarded to Discord since the page was loaded (survives reconnects) */
+	const forwardedUrls = new Set<string>();
+
+	/** Normalizes a URL so trivial variants (host case, trailing slash, #fragment) count as the same link */
+	function normalizeUrl(url: string): string {
+		try {
+			const u = new URL(url);
+			u.hash = '';
+			return u.href.replace(/\/$/, '');
+		} catch {
+			return url;
+		}
+	}
+
 	const STORAGE_KEY = 'twitch-channel-name';
 
 	let channel = $state(browser ? (localStorage.getItem(STORAGE_KEY) ?? '') : '');
@@ -130,7 +144,9 @@
 				}
 				}, auth, hasDiscord ? (match) => {
 				urlMatches = [match, ...urlMatches].slice(0, 50);
-				if (discordEnabled) {
+				const key = normalizeUrl(match.url);
+				if (discordEnabled && !forwardedUrls.has(key)) {
+					forwardedUrls.add(key);
 					fetch('/api/discord', {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },

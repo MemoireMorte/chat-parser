@@ -65,6 +65,20 @@
 		};
 	})());
 
+	// --- Remote (/remote page) ---
+	$effect(() => {
+		const source = new EventSource('/api/remote');
+		source.onmessage = (e) => {
+			const { trigger } = JSON.parse(e.data) as { trigger: string };
+			const command = commands.find((c) => c.type === 'sound' && c.trigger === trigger);
+			if (!command) return;
+			const audio = new Audio(`/api/media/${encodeURIComponent(command.content)}`);
+			audio.volume = command.volume ?? 1;
+			audio.play();
+		};
+		return () => source.close();
+	});
+
 	function renameMedia(oldName: string, newName: string) {
 		commands = commands.map((c) => c.content === oldName ? { ...c, content: newName } : c);
 	}
